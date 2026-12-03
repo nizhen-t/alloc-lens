@@ -4,6 +4,8 @@
 
 AllocLens turns a Linux kernel `allocinfo` ioctl snapshot into a self-contained HTML report. It makes allocation hot spots easy to inspect: which subsystem owns the bytes, which allocation sites dominate, and where those sites live in the kernel source.
 
+Select any allocation row to inspect its source location and jump directly to the corresponding kernel file and line in Elixir.
+
 ![AllocLens report](docs/assets/alloc-lens-demo.png)
 
 ## How it works
@@ -20,7 +22,7 @@ Each row represents an allocation site with these dimensions:
 
 ### View the demo
 
-Open [`examples/demo.html`](examples/demo.html) directly in a browser.
+[Open the live demo on GitHub Pages](https://nizhen-t.github.io/alloc-lens/) or open [`examples/demo.html`](examples/demo.html) directly in a browser.
 
 ### Use your own data
 
