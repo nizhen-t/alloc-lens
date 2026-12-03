@@ -1,8 +1,11 @@
+#!/usr/bin/env python3
+import argparse
 import errno
 import fcntl
 import json
 import os
 import platform
+from pathlib import Path
 import struct
 import sys
 from datetime import datetime, timezone
@@ -61,8 +64,21 @@ def collect():
     raise ValueError('allocation tag layout changed during all three attempts')
 
 
-if __name__ == '__main__':
+def main():
+    parser = argparse.ArgumentParser(description='Collect a Linux allocinfo ioctl snapshot')
+    parser.add_argument('-o', '--output', default='-', help='snapshot path, or - for stdout')
+    args = parser.parse_args()
     try:
-        print(json.dumps(collect(), separators=(',', ':')))
+        payload = json.dumps(collect(), separators=(',', ':')) + '\n'
+        if args.output == '-':
+            sys.stdout.write(payload)
+        else:
+            output = Path(args.output)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(payload, encoding='utf-8')
     except (OSError, ValueError) as error:
-        sys.exit(f'allocinfo ioctl: {error}')
+        parser.exit(1, f'allocinfo ioctl: {error}\n')
+
+
+if __name__ == '__main__':
+    main()

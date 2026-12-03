@@ -1,39 +1,61 @@
 # AllocLens
 
-**A visual lens for Linux kernel Memory Allocation Profiling.**
+> A visual lens for Linux kernel Memory Allocation Profiling.
 
-AllocLens is an offline HTML report for Linux kernel allocation profiling. The UI template is `src/allocinfo_report/web/report-template.html`; it provides filters, subsystem aggregation, allocation-size distribution, sortable rows, a details drawer, CSV/JSON export, bilingual labels, and light/dark themes.
+AllocLens turns a Linux kernel `allocinfo` ioctl snapshot into a self-contained HTML report. It makes allocation hot spots easy to inspect: which subsystem owns the bytes, which allocation sites dominate, and where those sites live in the kernel source.
 
-Open `examples/demo.html` directly in a browser. The generated report embeds its data and does not need a server or JavaScript dependencies.
+![AllocLens report](docs/assets/alloc-lens-demo.png)
 
-`guest-allocinfo-ioctl.json` is the structured snapshot collected from the QEMU test guest at `2026-12-02T11:29:13+00:00` (guest clock), kernel `7.4.0-rc5-00025-g19cc08c1a6a6`. `guest-allocinfo.txt` is the older text snapshot, retained for comparison and still accepted by the generator.
+## How it works
 
-Regenerate the demo with Python 3:
+1. The collector reads the structured `allocinfo` ioctl ABI from `/proc/allocinfo` with `ALLOCINFO_IOC_GET_NEXT`.
+2. The report generator validates the snapshot and embeds it into one HTML file.
+3. The browser aggregates, filters, sorts, and visualizes the snapshot locally.
+
+Each row represents an allocation site with these dimensions:
+
+`module` · `function` · `path` · `line` · `size` · `calls` · `accurate`
+
+## Quick start
+
+### View the demo
+
+Open [`examples/demo.html`](examples/demo.html) directly in a browser.
+
+### Use your own data
+
+Copy [`tools/alloclens-collect`](tools/alloclens-collect) to any Linux system with access to `/proc/allocinfo`. It does not require the AllocLens repository.
+
+On the target system, run:
 
 ```sh
-PYTHONPATH=src python3 src/allocinfo_report/report.py tests/fixtures/guest-allocinfo-ioctl-sample.json -o examples/demo.html --note 'QEMU guest'
+python3 alloclens-collect -o snapshot.json
 ```
 
-Run the project checks:
+Copy `snapshot.json` back to the analysis machine. Install AllocLens from the cloned repository, then generate a report:
 
 ```sh
-PYTHONPATH=src python3 -m unittest discover -s tests -v
+python3 -m pip install /path/to/alloc-lens
+alloclens-report snapshot.json -o report.html
 ```
 
-To collect on an x86_64 or arm64 Linux guest with the allocinfo ioctl ABI:
+Open `report.html`.
 
-```sh
-sudo python3 src/allocinfo_report/collect_ioctl.py > data/raw/guest-allocinfo-ioctl.json
+## Development
+
+Run the checks with `make test`.
+
+## Project layout
+
+```text
+src/allocinfo_report/   internal implementation and embedded UI
+tests/                  parser tests and a small committed fixture
+examples/               generated demo report
+docs/assets/            README screenshot
+data/raw/               collected snapshots, ignored by Git
+data/reports/           generated reports, ignored by Git
 ```
 
-The collector opens `/proc/allocinfo` as an ioctl endpoint, without reading its text. It collects all tags with `ALLOCINFO_IOC_GET_NEXT` and checks `ALLOCINFO_IOC_CONTENT_ID` before and after. Matching IDs check the tag layout, not whether counters stayed constant during collection. The ioctl ABI supports kernel-side filtering via `GET_AT`; this demo collects the full layout for offline filtering and totals. The ABI can return only the suffix of long source, function, and module names.
+## License
 
-Module labels take precedence. Shared memory/network paths are grouped separately; other entries without evidence remain unassigned. For a kernel with independently verified component paths, pass `--kernel` and repeat `--map DIR/=NAME` as needed. Reports describe allocation accounting, not guest RAM usage.
-
-## Repository workflow
-
-Changes are validated by GitHub Actions on every push and pull request. The workflow runs the parser tests and rebuilds a report from the checked-in fixture. Keep generated demos and fixtures reproducible from the command above; do not commit credentials, VM disk images, or temporary captures.
-
-## Layout
-
-`src/allocinfo_report/` contains the Python package and embedded UI template. `tests/fixtures/` contains the small committed ioctl fixture used by CI. `examples/` contains a browsable generated report. `docs/reference/` contains visual references only. `data/raw/` is for local guest captures and is ignored by Git.
+Apache-2.0. See [LICENSE](LICENSE).

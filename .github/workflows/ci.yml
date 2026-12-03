@@ -16,6 +16,6 @@ jobs:
         with:
           python-version: '3.x'
       - name: Run parser and report tests
-        run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+        run: make test
       - name: Build demo from fixture
-        run: PYTHONPATH=src python3 src/allocinfo_report/report.py tests/fixtures/guest-allocinfo-ioctl-sample.json -o /tmp/allocinfo-demo.html
+        run: make demo OUTPUT=/tmp/allocinfo-demo.html

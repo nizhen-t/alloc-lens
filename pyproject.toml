@@ -6,8 +6,11 @@ build-backend = "setuptools.build_meta"
 name = "alloc-lens"
 version = "0.1.0"
 description = "AllocLens - a visual lens for Linux kernel Memory Allocation Profiling"
-requires-python = ">=3.7"
 license = {file = "LICENSE"}
+
+[project.scripts]
+alloclens-report = "allocinfo_report.report:main"
+alloclens-collect = "allocinfo_report.collect_ioctl:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
