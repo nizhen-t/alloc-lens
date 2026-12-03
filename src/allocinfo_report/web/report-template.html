@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AllocLens</title>
+<style>
+:root{
+  --bg:#f5f7fb; --panel:#ffffff; --panel2:#f0f3f9; --ink:#1a2230; --ink2:#5b6678;
+  --line:#e4e8f0; --accent:#3b6ef0; --accent2:#7c5cff; --good:#1f9d6b; --warn:#e8833a;
+  --chip:#eef2fb; --shadow:0 1px 2px rgba(20,30,60,.06),0 8px 24px rgba(20,30,60,.06);
+  --radius:14px; --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+[data-theme=dark]{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2230; --ink:#e6edf3; --ink2:#93a0b4;
+  --line:#2a3140; --accent:#5b8bff; --accent2:#9b8cff; --good:#3fd48a; --warn:#f0a05a;
+  --chip:#21283a; --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+h1,h2,h3{margin:0;font-weight:650}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+code,.mono{font-family:var(--mono)}
+
+/* ---------- Top bar ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+  padding:12px 20px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+  backdrop-filter:blur(8px);border-bottom:1px solid var(--line);}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:34px;height:34px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:15px;}
+.brand h1{font-size:16px;letter-spacing:.2px;white-space:nowrap}
+.brand .sub{font-size:11px;color:var(--ink2);white-space:nowrap}
+.metas{display:flex;gap:8px;flex-wrap:wrap;margin-left:6px}
+.tag{font-size:11px;padding:3px 9px;border-radius:20px;background:var(--chip);color:var(--ink2);
+  border:1px solid var(--line);white-space:nowrap;cursor:default}
+.tag b{color:var(--ink);font-weight:600}
+.spacer{flex:1}
+.tool{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);
+  background:var(--panel);border-radius:9px;font-size:12.5px;transition:.15s}
+.tool:hover{border-color:var(--accent);color:var(--accent)}
+.tool.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.tool.solid:hover{filter:brightness(1.07)}
+
+/* ---------- Layout ---------- */
+.wrap{display:grid;grid-template-columns:256px 1fr;gap:16px;padding:16px 20px 40px;align-items:start;max-width:1600px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.sidebar{position:sticky;top:66px;padding:14px}
+.side-h{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink2);margin:14px 2px 8px;font-weight:700}
+.side-h:first-child{margin-top:2px}
+.search{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--ink);font-size:13px}
+.search:focus{outline:none;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;padding:5px 9px;border-radius:8px;background:var(--chip);border:1px solid var(--line);
+  color:var(--ink2);user-select:none;transition:.12s;display:flex;align-items:center;gap:6px}
+.chip:hover{border-color:var(--accent)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .dot{width:8px;height:8px;border-radius:3px;flex:0 0 auto}
+.chip .ct{font-variant-numeric:tabular-nums;opacity:.8}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;border-radius:6px;padding:6px 4px;font-size:12px;color:var(--ink2)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
+select.sel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--ink);font-size:13px}
+.colswitch label{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:5px 4px;border-radius:7px;color:var(--ink2);cursor:pointer}
+.colswitch label:hover{background:var(--panel2)}
+.reset{width:100%;margin-top:16px;padding:8px;border:1px dashed var(--line);background:transparent;border-radius:9px;color:var(--ink2);font-size:12.5px}
+.reset:hover{color:var(--warn);border-color:var(--warn)}
+
+.content{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi{padding:15px 16px}
+.kpi .lab{font-size:11.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.kpi .val small{font-size:13px;color:var(--ink2);font-weight:600;margin-left:3px}
+.ic{width:16px;height:16px;border-radius:5px;display:inline-block}
+
+/* ---------- charts ---------- */
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.card{padding:16px}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.card-h h3{font-size:13.5px}
+.bar-row{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:10px;margin:7px 0;cursor:pointer}
+.bar-row:hover .bl{color:var(--accent)}
+.bl{font-size:12px;color:var(--ink2);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:16px;border-radius:5px;background:var(--panel2);position:relative;overflow:hidden}
+.bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,var(--accent),var(--accent2));min-width:2px}
+.bv{font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--ink);min-width:62px;text-align:right}
+.barsel{display:flex;gap:4px}
+.barsel button{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink2)}
+.barsel button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.hist{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}
+.hcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.hbar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.hbar{width:64%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--accent2),var(--accent));min-height:3px;position:relative;transition:.2s}
+.hbar span{position:absolute;top:-17px;left:0;right:0;text-align:center;font-size:10.5px;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.hlab{font-size:10.5px;color:var(--ink2);text-align:center;line-height:1.25}
+
+/* ---------- table ---------- */
+.tblwrap{overflow:auto;border-radius:var(--radius)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:var(--panel2);z-index:2;text-align:left;padding:11px 14px;
+  font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2);cursor:pointer;white-space:nowrap;user-select:none;border-bottom:1px solid var(--line)}
+thead th:hover{color:var(--accent)}
+thead th .arw{opacity:.4;font-size:9px;margin-left:3px}
+th.num,td.num{text-align:right}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr{cursor:pointer;transition:.1s}
+tbody tr:hover{background:var(--panel2)}
+.fn{font-family:var(--mono);color:var(--ink);font-weight:500}
+.path{color:var(--ink2);font-family:var(--mono);font-size:12px}
+.line{color:var(--ink2);font-family:var(--mono);font-size:12px}
+.sizebar{display:flex;align-items:center;justify-content:flex-end;position:relative;min-width:158px;height:30px;border-radius:7px;background:var(--panel2);overflow:hidden;padding:0 11px}
+.sizebar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--accent2));opacity:.88;border-radius:7px 0 0 7px}
+.sizev{position:relative;z-index:1;font-variant-numeric:tabular-nums;font-weight:500}
+td.sizecell{padding:5px 7px}
+.tool.icon{padding:6px 8px}
+.tool.icon svg{width:16px;height:16px;display:block}
+[data-theme=light] .i-sun{display:none}
+[data-theme=dark] .i-moon{display:none}
+.zero{color:var(--ink2);opacity:.55}
+.pill{font-size:10.5px;padding:2px 7px;border-radius:20px;background:var(--chip);color:var(--ink2)}
+.empty{padding:50px;text-align:center;color:var(--ink2)}
+.tfoot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:var(--ink2);font-size:12px;border-top:1px solid var(--line)}
+
+/* ---------- drawer ---------- */
+.drawer{position:fixed;top:0;right:0;height:100%;width:380px;max-width:92vw;background:var(--panel);
+  border-left:1px solid var(--line);box-shadow:-10px 0 40px rgba(0,0,0,.12);transform:translateX(100%);
+  transition:.25s;z-index:40;padding:20px;overflow:auto}
+.drawer.open{transform:translateX(0)}
+.drawer h2{font-family:var(--mono);font-size:17px;margin-bottom:4px}
+.drawer .close{position:absolute;top:16px;right:16px;border:0;background:var(--panel2);width:30px;height:30px;border-radius:8px}
+.drow{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}
+.drow .k{color:var(--ink2)}
+.drow .v{font-family:var(--mono);text-align:right;word-break:break-all}
+.dbig{font-size:30px;font-weight:750;color:var(--accent);font-variant-numeric:tabular-nums;margin:6px 0}
+.dacts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.overlay{position:fixed;inset:0;background:rgba(10,15,25,.4);z-index:30;opacity:0;pointer-events:none;transition:.2s}
+.overlay.open{opacity:1;pointer-events:auto}
+
+/* schema footer */
+.schema{padding:14px 16px;font-size:12px;color:var(--ink2);line-height:1.7}
+.schema b{color:var(--ink)}
+.schema .f{font-family:var(--mono);color:var(--accent)}
+
+@media(max-width:1080px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr}}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.sidebar{position:static}.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <div class="logo">AM</div>
+    <div><h1>AllocLens</h1><div class="sub" data-i18n="sub">A visual lens for Linux kernel Memory Allocation Profiling.</div></div>
+  </div>
+  <div class="metas" id="metas"></div>
+  <div class="spacer"></div>
+  <button class="tool" id="langBtn" title="中 / English">中 / EN</button>
+  <button class="tool icon" id="themeBtn" title="切换主题">
+    <svg class="i-moon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 15a9 9 0 11-12.75-12.75A9 9 0 1021.75 15z"/></svg>
+    <svg class="i-sun" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.6" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3 6.7 6.7M17.3 17.3l1.4 1.4M18.7 5.3 17.3 6.7M6.7 17.3l-1.4 1.4"/></svg>
+  </button>
+  <button class="tool" id="csvBtn" data-i18n="csv">导出 CSV</button>
+  <button class="tool solid" id="jsonBtn" data-i18n="json">导出 JSON</button>
+</div>
+
+<div class="wrap">
+  <!-- Sidebar filters -->
+  <aside class="panel sidebar">
+    <div class="side-h" data-i18n="labKernel">源码版本 (Elixir)</div>
+    <select class="sel" id="kernelVer"></select>
+
+    <div class="side-h" data-i18n="labSearch">搜索</div>
+    <input class="search" id="q" data-ph="search_ph" placeholder="按函数名 / 文件路径过滤…">
+
+    <div class="side-h" data-i18n="labSub">子系统 (Subsystem)</div>
+    <div class="chips" id="subChips"></div>
+
+    <div class="side-h" data-i18n="labScope">显示范围</div>
+    <div class="seg" id="scopeSeg">
+      <button data-scope="all" class="on" data-i18n="scopeAll">全部采样点</button>
+      <button data-scope="active" data-i18n="scopeActive">仅活跃 (size&gt;0)</button>
+    </div>
+
+    <div class="side-h" data-i18n="labMin">最小分配量</div>
+    <select class="sel" id="minSize">
+      <option value="0" data-i18n="mAll">不限</option>
+      <option value="1024" data-i18n="m1k">≥ 1 KB</option>
+      <option value="65536" data-i18n="m64k">≥ 64 KB</option>
+      <option value="1048576" data-i18n="m1m">≥ 1 MB</option>
+    </select>
+
+    <div class="side-h" data-i18n="labAcc">精度 (accurate)</div>
+    <select class="sel" id="acc">
+      <option value="all" data-i18n="aAll">全部</option>
+      <option value="true" data-i18n="aTrue">仅精确 (true)</option>
+      <option value="false" data-i18n="aFalse">仅非精确 (false)</option>
+    </select>
+
+    <div class="side-h" data-i18n="labCols">列显示</div>
+    <div class="colswitch" id="colSwitch"></div>
+
+    <button class="reset" id="reset" data-i18n="reset">重置全部过滤</button>
+  </aside>
+
+  <!-- Content -->
+  <main class="content">
+    <section class="kpis" id="kpis"></section>
+
+    <section class="charts">
+      <div class="panel card">
+        <div class="card-h">
+          <h3 data-i18n="cardBar">子系统分布</h3>
+          <div class="barsel" id="barSel">
+            <button data-m="size" class="on" data-i18n="bSize">按内存</button>
+            <button data-m="calls" data-i18n="bCalls">按调用</button>
+            <button data-m="n" data-i18n="bN">按采样点</button>
+          </div>
+        </div>
+        <div id="bars"></div>
+      </div>
+      <div class="panel card">
+        <div class="card-h"><h3 data-i18n="cardHist">单次采样分配量分布</h3></div>
+        <div class="hist" id="hist"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tblwrap">
+        <table id="tbl">
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="tfoot">
+        <span id="tcount"></span>
+        <span data-i18n="hint">点击任意行查看详情 / 跳转源码</span>
+      </div>
+    </section>
+
+    <div class="panel schema" id="schema"></div>
+  </main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<script>
+const DATA = {};
+const ROWS = DATA.rows.map(r=>({...r, size:+r.size, calls:+r.calls}));
+ROWS.forEach((r,i)=>r._i=i);
+
+const PAL = ['#3b6ef0','#7c5cff','#1f9d6b','#e8833a','#e0508a','#16a5c4','#8a5cd6','#c99a1f','#5a8f3d','#d1603d','#3f7fae'];
+function subOf(p){return p?(p.split('/')[0]):'(none)';}
+const SUBS=[...new Set(ROWS.map(r=>subOf(r.path)))].sort();
+const subColor={}; SUBS.forEach((s,i)=>subColor[s]=PAL[i%PAL.length]);
+
+function fmtB(n){
+  if(n===0) return '0 B';
+  const u=['B','KB','MB','GB'];let i=0,v=n;
+  while(v>=1024&&i<u.length-1){v/=1024;i++;}
+  return (v>=100||i===0?Math.round(v):v.toFixed(1))+' '+u[i];
+}
+function esc(s){return (''+s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ---- i18n ---- */
+let LANG='en';
+const T={
+ zh:{sub:'A visual lens for Linux kernel Memory Allocation Profiling.',csv:'导出 CSV',json:'导出 JSON',
+  labKernel:'源码版本 (Elixir)',labSearch:'搜索',search_ph:'按函数名 / 文件路径过滤…',
+  labSub:'子系统 (Subsystem)',labScope:'显示范围',labMin:'最小分配量',labAcc:'精度 (accurate)',
+  labCols:'列显示',reset:'重置全部过滤',scopeAll:'全部采样点',scopeActive:'仅活跃 (size>0)',
+  mAll:'不限',m1k:'≥ 1 KB',m64k:'≥ 64 KB',m1m:'≥ 1 MB',aAll:'全部',aTrue:'仅精确 (true)',aFalse:'仅非精确 (false)',
+  cardBar:'子系统分布',cardHist:'单次采样分配量分布',bSize:'按内存',bCalls:'按调用',bN:'按采样点',
+  hint:'点击任意行查看详情 / 跳转源码',
+  tagKernel:'内核',tagCap:'采集',tagFmt:'格式',tagPts:'采样点',
+  kSize:'累计分配',kCalls:'累计调用',kPts:'采样点',kActive:'活跃分配点',kSub:'涉及子系统',uCi:'次',uGe:'个',uLei:'类',
+  cFunction:'函数',cSubsystem:'子系统',cPath:'文件',cLine:'行',cCalls:'调用次数',cSize:'分配量',
+  tCalls:'调用',tAlloc:'分配量',tcount:'显示 {a} / {b} 个采样点',emptyRow:'没有匹配的采样点，试试放宽过滤条件',emptyChart:'当前过滤无数据',
+  dSize:'分配大小',dCalls:'调用次数',dAvg:'平均每次',dAcc:'精度 accurate',dMod:'加载模块 module',dPath:'源文件',
+  dAccT:'true (精确)',dAccF:'false (估算)',dBuiltin:'(内核内置)',dCopy:'复制位置',dElixir:'在 Elixir 查看源码 ↗'},
+ en:{sub:'A visual lens for Linux kernel Memory Allocation Profiling.',csv:'Export CSV',json:'Export JSON',
+  labKernel:'Kernel version (Elixir)',labSearch:'Search',search_ph:'Filter by function / path…',
+  labSub:'Subsystem',labScope:'Scope',labMin:'Min allocation',labAcc:'Accuracy',
+  labCols:'Columns',reset:'Reset filters',scopeAll:'All points',scopeActive:'Active only (size>0)',
+  mAll:'Any',m1k:'≥ 1 KB',m64k:'≥ 64 KB',m1m:'≥ 1 MB',aAll:'All',aTrue:'Accurate (true)',aFalse:'Inaccurate (false)',
+  cardBar:'Distribution by subsystem',cardHist:'Per-point allocation size',bSize:'By size',bCalls:'By calls',bN:'By points',
+  hint:'Click any row for details / jump to source',
+  tagKernel:'Kernel',tagCap:'Captured',tagFmt:'Format',tagPts:'Points',
+  kSize:'Total alloc',kCalls:'Total calls',kPts:'Points',kActive:'Active points',kSub:'Subsystems',uCi:'calls',uGe:'pts',uLei:'subs',
+  cFunction:'Function',cSubsystem:'Subsystem',cPath:'File',cLine:'Line',cCalls:'Calls',cSize:'Allocated',
+  tCalls:'Calls',tAlloc:'Allocated',tcount:'Showing {a} / {b} points',emptyRow:'No matching points — try relaxing filters',emptyChart:'No data in current filter',
+  dSize:'Alloc size',dCalls:'Calls',dAvg:'Avg / call',dAcc:'Accuracy',dMod:'Module',dPath:'File',
+  dAccT:'true (exact)',dAccF:'false (estimate)',dBuiltin:'(built-in)',dCopy:'Copy location',dElixir:'View in Elixir ↗'}};
+function t(k){return (T[LANG]&&T[LANG][k]!=null)?T[LANG][k]:(T.zh[k]!=null?T.zh[k]:k);}
+
+/* ---- state ---- */
+const S={q:'',subs:new Set(),scope:'all',min:0,acc:'all',sort:'size',dir:-1,kver:'latest',
+  cols:{function:true,subsystem:true,path:true,line:true,calls:true,size:true},barM:'size'};
+
+function renderMetas(){
+  document.getElementById('metas').innerHTML=
+    `<span class="tag">${t('tagKernel')} <b>${esc(DATA.kernel)}</b></span>`+
+    `<span class="tag">${t('tagCap')} <b>${esc((DATA.captured||'').slice(0,19).replace('T',' '))}</b></span>`+
+    `<span class="tag">${t('tagFmt')} <b>${esc(DATA.format)}</b></span>`+
+    `<span class="tag">${t('tagPts')} <b>${ROWS.length}</b></span>`;
+}
+
+function buildKernelVer(){
+  const sel=document.getElementById('kernelVer');
+  const opts=[['latest','latest (default)']];
+  ['v6.13','v6.12','v6.11','v6.10','v6.6','v6.1','v5.15'].forEach(v=>opts.push([v,v]));
+  const m=/^(\d+\.\d+(?:\.\d+)?(?:-rc\d+)?)/.exec(DATA.kernel||'');
+  if(m) opts.push([m[1],(LANG==='zh'?'本数据采集内核: ':'current capture: ')+m[1]]);
+  const cur=S.kver||'latest';
+  sel.innerHTML=opts.map(o=>`<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('');
+  sel.value=opts.some(o=>o[0]===cur)?cur:'latest';
+  S.kver=sel.value;
+  sel.onchange=()=>{S.kver=sel.value;};
+}
+
+const subChips=document.getElementById('subChips');
+const subN={}; ROWS.forEach(r=>{const s=subOf(r.path);subN[s]=(subN[s]||0)+1;});
+function buildChips(){
+  subChips.innerHTML=SUBS.map(s=>{
+    const on=S.subs.has(s)?' on':'';
+    return `<span class="chip${on}" data-sub="${esc(s)}"><span class="dot" style="background:${subColor[s]}"></span>${esc(s)} <span class="ct">${subN[s]}</span></span>`;
+  }).join('');
+  subChips.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    const s=c.dataset.sub; S.subs.has(s)?S.subs.delete(s):S.subs.add(s); buildChips(); render();
+  });
+}
+
+const COLKEY={function:'cFunction',subsystem:'cSubsystem',path:'cPath',line:'cLine',calls:'cCalls',size:'cSize'};
+function buildCols(){
+  document.getElementById('colSwitch').innerHTML=Object.keys(COLKEY).map(k=>
+    `<label><input type="checkbox" data-col="${k}" ${S.cols[k]?'checked':''}>${t(COLKEY[k])}</label>`).join('');
+  document.querySelectorAll('[data-col]').forEach(cb=>cb.onchange=()=>{S.cols[cb.dataset.col]=cb.checked;render();});
+}
+
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return ROWS.filter(r=>{
+    if(q && !(r.function.toLowerCase().includes(q)||r.path.toLowerCase().includes(q))) return false;
+    if(S.subs.size && !S.subs.has(subOf(r.path))) return false;
+    if(S.scope==='active' && !(r.size>0)) return false;
+    if(r.size < S.min) return false;
+    if(S.acc==='true' && r.accurate!==true) return false;
+    if(S.acc==='false' && r.accurate!==false) return false;
+    return true;
+  });
+}
+function sortRows(a){
+  const k=S.sort;
+  return a.sort((x,y)=>{let vx,vy;
+    if(k==='size'||k==='calls'){vx=x[k];vy=y[k];}
+    else if(k==='subsystem'){vx=subOf(x.path);vy=subOf(y.path);}
+    else if(k==='line'){vx=+x.line;vy=+y.line;}
+    else {vx=(x[k]||'').toLowerCase();vy=(y[k]||'').toLowerCase();}
+    return (vx<vy?-1:vx>vy?1:0)*S.dir;
+  });
+}
+
+function renderKPI(rows){
+  const totalSize=rows.reduce((s,r)=>s+r.size,0);
+  const totalCalls=rows.reduce((s,r)=>s+r.calls,0);
+  const active=rows.filter(r=>r.size>0).length;
+  const subs=new Set(rows.map(r=>subOf(r.path))).size;
+  const sz=fmtB(totalSize);
+  const items=[
+    [t('kSize'),sz.replace(/ .*/,''),sz.split(' ')[1],'#3b6ef0'],
+    [t('kCalls'),totalCalls,t('uCi'),'#7c5cff'],
+    [t('kPts'),rows.length,t('uGe'),'#16a5c4'],
+    [t('kActive'),active,t('uGe'),'#e8833a'],
+    [t('kSub'),subs,t('uLei'),'#1f9d6b']];
+  document.getElementById('kpis').innerHTML=items.map(it=>
+    `<div class="panel kpi"><div class="lab"><span class="ic" style="background:${it[3]}"></span>${it[0]}</div>
+     <div class="val">${it[1]}<small>${it[2]}</small></div></div>`).join('');
+}
+
+function renderBars(rows){
+  const agg={};
+  rows.forEach(r=>{const s=subOf(r.path);(agg[s]=agg[s]||{size:0,calls:0,n:0});agg[s].size+=r.size;agg[s].calls+=r.calls;agg[s].n++;});
+  let arr=Object.entries(agg).map(([k,v])=>[k,v[S.barM],v]);
+  arr.sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1,...arr.map(a=>a[1]));
+  const showSize=S.barM==='size';
+  document.getElementById('bars').innerHTML=arr.length?arr.map(a=>{
+    const w=Math.max(2,a[1]/max*100);
+    const val=showSize?fmtB(a[1]):a[1];
+    return `<div class="bar-row" data-sub="${esc(a[0])}">
+      <div class="bl" title="${esc(a[0])}">${esc(a[0])}</div>
+      <div class="bar"><i style="width:${w}%;background:${subColor[a[0]]}"></i></div>
+      <div class="bv">${val}</div></div>`;
+  }).join(''):`<div class="empty">${t('emptyChart')}</div>`;
+  document.querySelectorAll('.bar-row').forEach(el=>el.onclick=()=>{
+    const s=el.dataset.sub; S.subs=new Set([s]); buildChips(); render();
+  });
+}
+
+function renderHist(rows){
+  const bins=[['0 B',r=>r.size===0],['1B–1KB',r=>r.size>0&&r.size<1024],
+    ['1KB–1MB',r=>r.size>=1024&&r.size<1048576],['1MB–16MB',r=>r.size>=1048576&&r.size<16777216],
+    ['≥16MB',r=>r.size>=16777216]];
+  const cnt=bins.map(b=>rows.filter(b[1]).length);
+  const max=Math.max(1,...cnt);
+  document.getElementById('hist').innerHTML=bins.map((b,i)=>{
+    const h=Math.max(2,cnt[i]/max*100);
+    return `<div class="hcol"><div class="hbar-wrap"><div class="hbar" style="height:${h}%"><span>${cnt[i]}</span></div></div><div class="hlab">${b[0]}</div></div>`;
+  }).join('');
+}
+
+function renderTable(rows){
+  const maxSize=Math.max(1,...rows.map(r=>r.size));
+  const thcls={function:['cFunction',''],subsystem:['cSubsystem',''],path:['cPath',''],line:['cLine','num'],calls:['tCalls','num'],size:['tAlloc','num']};
+  document.getElementById('thead').innerHTML='<th style="width:34px"></th>'+Object.keys(COLKEY).filter(k=>S.cols[k]).map(k=>{
+    const on=S.sort===k; const arw=on?(S.dir>0?'▲':'▼'):'↕';
+    return `<th data-k="${k}" class="${thcls[k][1]}">${t(thcls[k][0])} <span class="arw">${arw}</span></th>`;
+  }).join('');
+  document.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{
+    const k=h.dataset.k; if(S.sort===k)S.dir*=-1;else{S.sort=k;S.dir=(k==='function'||k==='path'||k==='subsystem')?1:-1;} render();
+  });
+  const body=sortRows([...rows]);
+  document.getElementById('tbody').innerHTML=body.length?body.map(r=>{
+    const w=(r.size/maxSize*100).toFixed(1);
+    const cells=[];
+    cells.push(`<td style="width:34px"><span class="dot" title="${esc(subOf(r.path))}" style="width:10px;height:10px;border-radius:3px;display:inline-block;background:${subColor[subOf(r.path)]}"></span></td>`);
+    if(S.cols.function) cells.push(`<td><span class="fn">${esc(r.function)}</span></td>`);
+    if(S.cols.subsystem) cells.push(`<td><span class="pill" style="color:${subColor[subOf(r.path)]}">${esc(subOf(r.path))}</span></td>`);
+    if(S.cols.path) cells.push(`<td><span class="path">${esc(r.path)}</span></td>`);
+    if(S.cols.line) cells.push(`<td class="num"><span class="line">:${esc(r.line)}</span></td>`);
+    if(S.cols.calls) cells.push(`<td class="num ${r.calls===0?'zero':''}">${r.calls}</td>`);
+    if(S.cols.size) cells.push(`<td class="num sizecell"><span class="sizebar"><i style="width:${w}%"></i><span class="sizev ${r.size===0?'zero':''}">${fmtB(r.size)}</span></span></td>`);
+    return `<tr data-i="${r._i}">${cells.join('')}</tr>`;
+  }).join(''):`<tr><td colspan="8"><div class="empty">${t('emptyRow')}</div></td></tr>`;
+  document.querySelectorAll('#tbody tr[data-i]').forEach(tr=>tr.onclick=()=>openDrawer(+tr.dataset.i));
+  document.getElementById('tcount').textContent=t('tcount').replace('{a}',body.length).replace('{b}',ROWS.length);
+}
+
+function render(){
+  const rows=filtered();
+  renderMetas(); renderKPI(rows); renderBars(rows); renderHist(rows); renderTable(rows);
+}
+
+function openDrawer(i){
+  const r=ROWS[i]; const sub=subOf(r.path);
+  const avg=r.calls>0?fmtB(Math.round(r.size/r.calls)):'—';
+  const link=`https://elixir.bootlin.com/linux/${encodeURIComponent(S.kver)}/source/${r.path}#L${r.line}`;
+  document.getElementById('drawer').innerHTML=`
+    <button class="close" onclick="closeDrawer()">×</button>
+    <div class="pill" style="color:${subColor[sub]}">${esc(sub)}</div>
+    <h2 style="margin-top:10px">${esc(r.function)}</h2>
+    <div class="path">${esc(r.path)}:${esc(r.line)}</div>
+    <div class="dbig">${fmtB(r.size)}</div>
+    <div class="drow"><span class="k">${t('dSize')}</span><span class="v">${r.size} bytes</span></div>
+    <div class="drow"><span class="k">${t('dCalls')}</span><span class="v">${r.calls}</span></div>
+    <div class="drow"><span class="k">${t('dAvg')}</span><span class="v">${avg}</span></div>
+    <div class="drow"><span class="k">${t('dAcc')}</span><span class="v">${r.accurate===true?t('dAccT'):r.accurate===false?t('dAccF'):'—'}</span></div>
+    <div class="drow"><span class="k">${t('dMod')}</span><span class="v">${r.module?esc(r.module):t('dBuiltin')}</span></div>
+    <div class="drow"><span class="k">${t('dPath')}</span><span class="v">${esc(r.path)}</span></div>
+    <div class="dacts">
+      <button class="tool" onclick="cp('${esc(r.path)}:${esc(r.line)}')">${t('dCopy')}</button>
+      <a class="tool solid" target="_blank" href="${link}">${t('dElixir')}</a>
+    </div>`;
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('overlay').classList.add('open');
+}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+document.getElementById('overlay').onclick=closeDrawer;
+function cp(x){navigator.clipboard&&navigator.clipboard.writeText(x);}
+
+function renderSchema(){
+  const zh='<b>数据说明 · allocinfo-ioctl-v1</b>　每一行是一个内核内存分配采样点（分配函数调用位置）。字段：'+
+   '<span class="f">module</span> 所属可加载模块（空=内核内置）；'+
+   '<span class="f">function</span> 分配函数；<span class="f">path</span>/<span class="f">line</span> 源码文件与行号；'+
+   '<span class="f">size</span> 累计分配字节数；<span class="f">calls</span> 累计调用次数；'+
+   '<span class="f">accurate</span> 该采样是否为精确统计。<br>'+
+   '<b>扩展位</b>：如需新增维度（GFP flags、per-cpu、进程/任务上下文、时间序列对比等），只需在 rows 增加字段，前端表格列与图表聚合会自动适配。';
+  const en='<b>Schema · allocinfo-ioctl-v1</b>  Each row is a kernel allocation sample (alloc-site). Fields: '+
+   '<span class="f">module</span> loadable module (empty = built-in); '+
+   '<span class="f">function</span> allocator; <span class="f">path</span>/<span class="f">line</span> source file & line; '+
+   '<span class="f">size</span> accumulated bytes; <span class="f">calls</span> accumulated calls; '+
+   '<span class="f">accurate</span> whether the sample is exact.<br>'+
+   '<b>Extension</b>: to add dimensions (GFP flags, per-cpu, task context, time-series diff…), just add fields to rows — columns and chart aggregations adapt automatically.';
+  document.getElementById('schema').innerHTML=LANG==='en'?en:zh;
+}
+
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n'); if(T[LANG]&&T[LANG][k]!=null)el.textContent=T[LANG][k]; else if(T.zh[k]!=null)el.textContent=T.zh[k];});
+  document.querySelectorAll('[data-ph]').forEach(el=>{const k=el.getAttribute('data-ph'); el.placeholder=(T[LANG]&&T[LANG][k])||T.zh[k]||'';});
+  document.documentElement.lang=LANG==='zh'?'zh-CN':'en';
+  buildKernelVer(); buildCols(); renderSchema();
+}
+
+document.getElementById('q').oninput=e=>{S.q=e.target.value;render();};
+document.getElementById('minSize').onchange=e=>{S.min=+e.target.value;render();};
+document.getElementById('acc').onchange=e=>{S.acc=e.target.value;render();};
+document.getElementById('scopeSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  S.scope=b.dataset.scope;document.querySelectorAll('#scopeSeg button').forEach(x=>x.classList.toggle('on',x===b));render();});
+document.getElementById('barSel').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  S.barM=b.dataset.m;document.querySelectorAll('#barSel button').forEach(x=>x.classList.toggle('on',x===b));renderBars(filtered());});
+document.getElementById('reset').onclick=()=>{
+  S.q='';S.subs=new Set();S.scope='all';S.min=0;S.acc='all';S.sort='size';S.dir=-1;
+  document.getElementById('q').value='';document.getElementById('minSize').value='0';document.getElementById('acc').value='all';
+  document.querySelectorAll('#scopeSeg button').forEach(x=>x.classList.toggle('on',x.dataset.scope==='all'));
+  buildChips();render();};
+document.getElementById('themeBtn').onclick=()=>{
+  const h=document.documentElement;h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';};
+document.getElementById('langBtn').onclick=()=>{
+  LANG=LANG==='zh'?'en':'zh';document.getElementById('langBtn').textContent=LANG==='zh'?'中 / EN':'EN / 中';
+  applyLang();render();};
+
+function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;a.click();URL.revokeObjectURL(a.href);}
+document.getElementById('csvBtn').onclick=()=>{
+  const rows=sortRows([...filtered()]);
+  const head=['function','subsystem','path','line','calls','size_bytes','accurate','module'];
+  const escC=v=>{v=(''+v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const lines=[head.join(',')].concat(rows.map(r=>[r.function,subOf(r.path),r.path,r.line,r.calls,r.size,r.accurate,r.module].map(escC).join(',')));
+  download('alloc-mem-sample.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');};
+document.getElementById('jsonBtn').onclick=()=>{
+  const out={...DATA,rows:sortRows([...filtered()]).map(r=>({module:r.module,function:r.function,path:r.path,line:r.line,size:String(r.size),calls:String(r.calls),accurate:r.accurate}))};
+  download('alloc-mem-sample.json',JSON.stringify(out,null,2),'application/json');};
+
+buildChips(); buildCols(); applyLang(); render();
+</script>
+</body>
+</html>
