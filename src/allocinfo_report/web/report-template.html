@@ -79,8 +79,9 @@ select.sel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radiu
 .ic{width:16px;height:16px;border-radius:5px;display:inline-block}
 
 /* ---------- charts ---------- */
-.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
-.card{padding:16px}
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:stretch}
+.card{padding:16px;min-width:0}
+.charts>.card{display:flex;flex-direction:column}
 .card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .card-h h3{font-size:13.5px}
 .bar-row{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:10px;margin:7px 0;cursor:pointer}
@@ -93,7 +94,7 @@ select.sel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radiu
 .barsel button{font-size:11px;padding:3px 9px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--ink2)}
 .barsel button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-.hist{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}
+.hist{display:flex;align-items:flex-end;gap:10px;flex:1;min-height:150px;height:auto;padding-top:10px}
 .hcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
 .hbar-wrap{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
 .hbar{width:64%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--accent2),var(--accent));min-height:3px;position:relative;transition:.2s}
@@ -216,9 +217,9 @@ td.sizecell{padding:5px 7px}
         <div class="card-h">
           <h3 data-i18n="cardBar">子系统分布</h3>
           <div class="barsel" id="barSel">
-            <button data-m="size" class="on" data-i18n="bSize">按内存</button>
+            <button data-m="size" data-i18n="bSize">按内存</button>
             <button data-m="calls" data-i18n="bCalls">按调用</button>
-            <button data-m="n" data-i18n="bN">按采样点</button>
+            <button data-m="n" class="on" data-i18n="bN">按采样点</button>
           </div>
         </div>
         <div id="bars"></div>
@@ -300,7 +301,7 @@ function t(k){return (T[LANG]&&T[LANG][k]!=null)?T[LANG][k]:(T.zh[k]!=null?T.zh[
 
 /* ---- state ---- */
 const S={q:'',subs:new Set(),scope:'all',min:0,acc:'all',sort:'size',dir:-1,kver:'latest',
-  cols:{function:true,subsystem:true,path:true,line:true,calls:true,size:true},barM:'size'};
+  cols:{function:true,subsystem:true,path:true,line:true,calls:true,size:true},barM:'n'};
 
 function renderMetas(){
   document.getElementById('metas').innerHTML=
