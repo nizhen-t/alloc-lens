@@ -10,16 +10,6 @@ Select any allocation row to inspect its source location and jump directly to th
 
 ![Allocation details with source link](docs/assets/alloc-lens-detail.png)
 
-## How it works
-
-1. The collector reads the structured `allocinfo` ioctl ABI from `/proc/allocinfo` with `ALLOCINFO_IOC_GET_NEXT`.
-2. The report generator validates the snapshot and embeds it into one HTML file.
-3. The browser aggregates, filters, sorts, and visualizes the snapshot locally.
-
-Each row represents an allocation site with these dimensions:
-
-`module` · `function` · `path` · `line` · `size` · `calls` · `accurate`
-
 ## Quick start
 
 ### View the demo
@@ -28,9 +18,9 @@ https://nizhen-t.github.io/alloc-lens/
 
 ### Use your own data
 
-Copy [`tools/alloclens-collect`](tools/alloclens-collect) to any Linux system with access to `/proc/allocinfo`. It does not require the AllocLens repository.
+Download [`alloclens-collect`](https://nizhen-t.github.io/alloc-lens/alloclens-collect) on any Linux system with access to `/proc/allocinfo`.
 
-On the target system, run:
+Run:
 
 ```sh
 python3 alloclens-collect -o snapshot.json
@@ -44,6 +34,16 @@ alloclens-report snapshot.json -o report.html
 ```
 
 Open `report.html`.
+
+## How it works
+
+1. The collector reads the structured `allocinfo` ioctl ABI from `/proc/allocinfo` with `ALLOCINFO_IOC_GET_NEXT`.
+2. The report generator validates the snapshot and embeds it into one HTML file.
+3. The browser aggregates, filters, sorts, and visualizes the snapshot locally.
+
+Each row represents an allocation site with these dimensions:
+
+`module` · `function` · `path` · `line` · `size` · `calls` · `accurate`
 
 ## Development
 

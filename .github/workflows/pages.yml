@@ -29,6 +29,7 @@ jobs:
           mkdir -p site/examples
           cp examples/demo.html site/index.html
           cp examples/demo.html site/examples/demo.html
+          cp src/allocinfo_report/collect_ioctl.py site/alloclens-collect
 
       - uses: actions/upload-pages-artifact@v3
         with:
