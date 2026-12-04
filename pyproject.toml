@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "alloc-lens"
-version = "0.1.2"
+version = "0.1.3"
 description = "AllocLens - a visual lens for Linux kernel Memory Allocation Profiling"
 license = {file = "LICENSE"}
 

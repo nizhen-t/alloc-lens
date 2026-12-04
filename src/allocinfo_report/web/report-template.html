@@ -44,6 +44,7 @@ code,.mono{font-family:var(--mono)}
 .tool:hover{border-color:var(--accent);color:var(--accent)}
 .tool.solid{background:var(--accent);border-color:var(--accent);color:#fff}
 .tool.solid:hover{filter:brightness(1.07)}
+.dacts a.solid{border:3px solid #df4f5f;padding:8px 13px;box-shadow:0 0 0 2px rgba(223,79,95,.16)}
 
 /* ---------- Layout ---------- */
 .wrap{display:grid;grid-template-columns:256px 1fr;gap:16px;padding:16px 20px 40px;align-items:start;max-width:1600px;margin:0 auto}
@@ -105,19 +106,19 @@ select.sel{width:100%;padding:8px 10px;border:1px solid var(--line);border-radiu
 
 /* ---------- table ---------- */
 .tblwrap{overflow:auto;border-radius:var(--radius)}
-table{width:100%;border-collapse:collapse;font-size:13px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
 thead th{position:sticky;top:0;background:var(--panel2);z-index:2;text-align:left;padding:11px 14px;
   font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink2);cursor:pointer;white-space:nowrap;user-select:none;border-bottom:1px solid var(--line)}
 thead th:hover{color:var(--accent)}
 thead th .arw{opacity:.4;font-size:9px;margin-left:3px}
 th.num,td.num{text-align:right}
-tbody td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 tbody tr{cursor:pointer;transition:.1s}
 tbody tr:hover{background:var(--panel2)}
 .fn{font-family:var(--mono);color:var(--ink);font-weight:500}
 .path{color:var(--ink2);font-family:var(--mono);font-size:12px}
 .line{color:var(--ink2);font-family:var(--mono);font-size:12px}
-.sizebar{display:flex;align-items:center;justify-content:flex-end;position:relative;width:100%;min-width:158px;height:30px;border-radius:7px;background:var(--panel2);overflow:hidden;padding:0 11px}
+.sizebar{display:flex;align-items:center;justify-content:flex-end;position:relative;width:100%;min-width:0;height:30px;border-radius:7px;background:var(--panel2);overflow:hidden;padding:0 11px}
 .sizebar>i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#27ae78,#62c79b);opacity:.28;border-radius:7px 0 0 7px}
 .sizev{position:relative;z-index:1;font-variant-numeric:tabular-nums;font-weight:500}
 td.sizecell{padding:5px 7px}
